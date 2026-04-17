@@ -5,6 +5,7 @@ import "../src/mocks/MockToken.sol";
 import "../src/mocks/NomadInvalidRootBridgeProtocolMock.sol";
 import "../src/mocks/NomadInvalidRootBridgeAttacker.sol";
 import "../src/NomadInvalidRootBridgeResponse.sol";
+import "../src/NomadInvalidRootBridgeEnvironmentRegistry.sol";
 
 interface VmScript {
     function startBroadcast() external;
@@ -19,20 +20,19 @@ contract DeployHoodiSimulation {
         address protocol;
         address attacker;
         address response;
+        address registry;
     }
-
-    Deployment public deployment;
 
     function run() external returns (Deployment memory out) {
         vm.startBroadcast();
         MockToken token = new MockToken();
-        NomadInvalidRootBridgeProtocolMock protocol = new NomadInvalidRootBridgeProtocolMock();
+        NomadInvalidRootBridgeProtocolMock protocol = new NomadInvalidRootBridgeProtocolMock(address(token));
         NomadInvalidRootBridgeAttacker attacker = new NomadInvalidRootBridgeAttacker(address(protocol));
         NomadInvalidRootBridgeResponse response = new NomadInvalidRootBridgeResponse();
-        protocol.setToken(address(token));
+        protocol.setEmergencyModule(address(response));
         protocol.seedHealthy(address(attacker));
-        out = Deployment(address(token), address(protocol), address(attacker), address(response));
-        deployment = out;
+        NomadInvalidRootBridgeEnvironmentRegistry registry = new NomadInvalidRootBridgeEnvironmentRegistry(keccak256("nomad-invalid-root-bridge-trap-hoodi"), address(protocol), address(response), address(response), true);
+        out = Deployment(address(token), address(protocol), address(attacker), address(response), address(registry));
         vm.stopBroadcast();
     }
 }
